@@ -5,4 +5,5 @@
   <Project Path="LoadBalancer.ReverseProxy/LoadBalancer.ReverseProxy.csproj" />
   <Project Path="LoadBalancer.ConsoleClient/LoadBalancer.ConsoleClient.csproj" />
   <Project Path="LoadBalancer.Testing/LoadBalancer.Testing.csproj" />
+  <Project Path="LoadBlancer.UI/LoadBlancer.UI.csproj" />
 </Solution>

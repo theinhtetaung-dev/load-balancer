@@ -1,0 +1,168 @@
+@{
+    ViewData["Title"] = "LB Command Center";
+}
+
+<div class="command-center">
+    <header class="topbar">
+        <div class="brand">
+            <span class="brand-mark">⌘</span>
+            <strong>LB_CMD_CENTER</strong>
+            <span class="accent">// MVC</span>
+        </div>
+
+        <div class="policy">
+            <span class="label">POLICY:</span>
+            <span class="policy-active">ROUND ROBIN</span>
+        </div>
+
+        <div class="headline-stats">
+            <span>TOTAL: <strong id="stat-total">0</strong></span>
+            <span>SUCCESS: <strong id="stat-success">0</strong></span>
+            <span>HEALTHY: <strong id="stat-healthy">0/3</strong></span>
+            <span id="proxy-badge" class="badge badge-muted">PROXY: CHECKING</span>
+        </div>
+    </header>
+
+    <main class="workspace">
+        <section class="left-pane">
+            <section class="panel topology-panel">
+                <div class="panel-heading">
+                    <span><span class="accent">⌁</span> LIVE REQUEST FLOW</span>
+                    <span class="legend">
+                        <i class="legend-dot"></i> ACTIVE
+                        <i class="legend-dot down"></i> DOWN
+                    </span>
+                </div>
+
+                <div class="topology-canvas">
+                    <svg viewBox="0 0 820 300" role="img" aria-label="Client to load balancer to backend server flow">
+                        <g class="topology-lines">
+                            <line x1="180" y1="150" x2="335" y2="150"></line>
+                            <line id="route-1" x1="485" y1="150" x2="650" y2="65"></line>
+                            <line id="route-2" x1="485" y1="150" x2="650" y2="150"></line>
+                            <line id="route-3" x1="485" y1="150" x2="650" y2="235"></line>
+                        </g>
+
+                        <g class="topology-labels">
+                            <text x="95" y="34">CLIENT</text>
+                            <text x="410" y="34">LOAD BALANCER</text>
+                            <text x="710" y="34">BACKEND POOL</text>
+                        </g>
+
+                        <g class="topology-node">
+                            <rect x="25" y="115" width="155" height="70"></rect>
+                            <text x="102" y="143" class="node-title">MVC CLIENT</text>
+                            <text x="102" y="164" class="node-detail">:5100</text>
+                        </g>
+
+                        <g class="topology-node load-balancer-node">
+                            <rect x="335" y="105" width="150" height="90"></rect>
+                            <text x="410" y="135" class="node-title accent-fill">YARP PROXY</text>
+                            <text x="410" y="157" class="node-detail">ROUND ROBIN</text>
+                            <text x="410" y="178" class="node-hint">:5000 · /api/*</text>
+                        </g>
+
+                        <g id="topology-server-1" class="topology-node backend-node">
+                            <rect x="650" y="35" width="145" height="60"></rect>
+                            <text x="722" y="60" class="node-title">WEBAPI-1 :5001</text>
+                            <text x="722" y="80" class="node-state">CHECKING</text>
+                        </g>
+                        <g id="topology-server-2" class="topology-node backend-node">
+                            <rect x="650" y="120" width="145" height="60"></rect>
+                            <text x="722" y="145" class="node-title">WEBAPI-2 :5002</text>
+                            <text x="722" y="165" class="node-state">CHECKING</text>
+                        </g>
+                        <g id="topology-server-3" class="topology-node backend-node">
+                            <rect x="650" y="205" width="145" height="60"></rect>
+                            <text x="722" y="230" class="node-title">WEBAPI-3 :5003</text>
+                            <text x="722" y="250" class="node-state">CHECKING</text>
+                        </g>
+
+                        <circle id="request-packet" cx="180" cy="150" r="5"></circle>
+                    </svg>
+                </div>
+            </section>
+
+            <section id="server-grid" class="server-grid" aria-label="Backend server controls"></section>
+
+            <section class="panel request-panel">
+                <div class="panel-heading">
+                    <span><span class="accent">ϟ</span> CLIENT REQUEST CENTER</span>
+                    <button id="burst-button" class="button compact" type="button">ROUND ROBIN ×6</button>
+                </div>
+
+                <div class="request-toolbar">
+                    <label>
+                        <span>ENDPOINT</span>
+                        <select id="endpoint-select">
+                            <option value="/api/whoami">GET /api/whoami</option>
+                            <option value="/api/process">GET /api/process</option>
+                            <option value="/api/slow">GET /api/slow</option>
+                            <option value="/api/error">GET /api/error</option>
+                        </select>
+                    </label>
+                    <label>
+                        <span>COUNT</span>
+                        <input id="request-count" type="number" min="1" max="50" value="1" />
+                    </label>
+                    <label id="delay-field" class="is-hidden">
+                        <span>DELAY MS</span>
+                        <input id="request-delay" type="number" min="0" max="30000" value="5000" />
+                    </label>
+                    <button id="send-request-button" class="button primary" type="button">SEND REQUEST</button>
+                </div>
+
+                <div class="quick-endpoints">
+                    <button class="endpoint-button" data-endpoint="/api/whoami"><b>GET</b> /api/whoami <small>selected backend identity</small></button>
+                    <button class="endpoint-button" data-endpoint="/api/process"><b>GET</b> /api/process <small>normal business request</small></button>
+                    <button class="endpoint-button" data-endpoint="/api/slow"><b>GET</b> /api/slow <small>proxy timeout test</small></button>
+                    <button class="endpoint-button" data-endpoint="/api/error"><b>GET</b> /api/error <small>application 500 test</small></button>
+                </div>
+            </section>
+        </section>
+
+        <section class="right-pane">
+            <section class="panel log-panel">
+                <div class="panel-heading log-heading">
+                    <div class="log-filters">
+                        <button class="filter-button active" data-filter="ALL" type="button">ALL</button>
+                        <button class="filter-button" data-filter="TRAFFIC" type="button">TRAFFIC</button>
+                        <button class="filter-button" data-filter="HEALTH" type="button">HEALTH</button>
+                        <button class="filter-button" data-filter="ERROR" type="button">ERRORS</button>
+                    </div>
+                    <button id="clear-log-button" class="button compact" type="button">CLEAR</button>
+                </div>
+                <div id="event-log" class="event-log" aria-live="polite"></div>
+            </section>
+
+            <section class="panel guide-panel">
+                <div class="panel-heading">
+                    <span>API OPERATOR GUIDE</span>
+                    <span class="accent">REAL ENDPOINTS</span>
+                </div>
+                <div class="guide-content">
+                    <article>
+                        <b>CLIENT → LOAD BALANCER</b>
+                        <code>GET :5000/api/whoami</code>
+                        <p>YARP chooses one healthy backend using Round Robin.</p>
+                    </article>
+                    <article>
+                        <b>MARK SERVER UNHEALTHY</b>
+                        <code>POST :500N/lab/unhealthy</code>
+                        <p>Health probes eventually remove that server from routing.</p>
+                    </article>
+                    <article>
+                        <b>RESTORE SERVER</b>
+                        <code>POST :500N/lab/healthy</code>
+                        <p>The server rejoins after a successful health probe.</p>
+                    </article>
+                    <article>
+                        <b>INJECT / REMOVE DELAY</b>
+                        <code>POST :500N/lab/slow · /lab/normal</code>
+                        <p>Use the server-card controls to simulate latency.</p>
+                    </article>
+                </div>
+            </section>
+        </section>
+    </main>
+</div>

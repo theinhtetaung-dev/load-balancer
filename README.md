@@ -32,12 +32,17 @@ Reading about load balancing does not show the short failure window before detec
 | WebAPI-1 | `http://localhost:5001` |
 | WebAPI-2 | `http://localhost:5002` |
 | WebAPI-3 | `http://localhost:5003` |
+| MVC Command Center | `http://localhost:5100` |
 
 ## 6. Architecture Diagram
 
 ```mermaid
 flowchart LR
-    C[Client / ConsoleClient] --> LB[YARP Load Balancer :5000]
+    C[ConsoleClient] --> LB[YARP Load Balancer :5000]
+    UI[MVC Command Center :5100] --> LB
+    UI --> S1
+    UI --> S2
+    UI --> S3
     LB --> S1[WebAPI-1 :5001]
     LB --> S2[WebAPI-2 :5002]
     LB --> S3[WebAPI-3 :5003]
@@ -100,6 +105,7 @@ LoadBalancer.WebAPI2/        Independent backend API running on port 5002
 LoadBalancer.WebAPI3/        Independent backend API running on port 5003
 LoadBalancer.ReverseProxy/   Configuration-based YARP proxy and health-check variants
 LoadBalancer.ConsoleClient/  Interactive traffic generator and statistics
+LoadBlancer.UI/              Browser command center and API operation gateway
 LoadBalancer.Testing/        In-memory backend and summary unit tests
 scripts/                     End-to-end integration script
 LoadBalancer.slnx
@@ -167,7 +173,7 @@ Connection refused and connection timeout are transport failures because no vali
 
 ## 14. How to Run
 
-Open five terminals from the repository root.
+Open six terminals from the repository root.
 
 ```powershell
 dotnet run --project LoadBalancer.WebAPI1
@@ -175,9 +181,10 @@ dotnet run --project LoadBalancer.WebAPI2
 dotnet run --project LoadBalancer.WebAPI3
 dotnet run --project LoadBalancer.ReverseProxy --no-launch-profile -- --urls http://localhost:5000
 dotnet run --project LoadBalancer.ConsoleClient
+dotnet run --project LoadBlancer.UI
 ```
 
-The same commands work in Bash. Each command must run in its own terminal. Binding is localhost-only by default. The console menu supports single, sequential, continuous, concurrent, slow, and application-error tests. Continuous mode stops when Enter is pressed.
+The same commands work in Bash. Each command must run in its own terminal. Open `http://localhost:5100` for the browser command center. It sends real traffic through YARP, displays the selected backend, and provides one-click controls for healthy, unhealthy, slow, and normal backend states. Binding is localhost-only by default. The console menu remains available for single, sequential, continuous, concurrent, slow, and application-error tests.
 
 Build and automated checks:
 
