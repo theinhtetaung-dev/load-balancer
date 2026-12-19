@@ -1,4 +1,4 @@
-namespace LoadBalancer.WebAPI.Services;
+namespace LoadBalancer.WebAPI3.Services;
 
 public class ServerStateService
 {
@@ -17,22 +17,6 @@ public class ServerStateService
         }
     }
 
-    public int DelayMs
-    {
-        get
-        {
-            lock (_stateLock)
-            {
-                return _delayMs;
-            }
-        }
-    }
-
-    public bool IsSlow
-    {
-        get { return DelayMs > 0; }
-    }
-
     public void SetHealth(bool isHealthy)
     {
         lock (_stateLock)
@@ -49,7 +33,7 @@ public class ServerStateService
         }
     }
 
-    public (bool IsHealthy, int DelayMs) GetSnapshot()
+    public (bool IsHealthy, int DelayMs) GetCurrentState()
     {
         lock (_stateLock)
         {

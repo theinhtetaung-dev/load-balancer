@@ -1,8 +1,8 @@
-using LoadBalancer.WebAPI.Models;
-using LoadBalancer.WebAPI.Services;
+using LoadBalancer.WebAPI2.Models;
+using LoadBalancer.WebAPI2.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace LoadBalancer.WebAPI.Controllers;
+namespace LoadBalancer.WebAPI2.Controllers;
 
 [ApiController]
 [Route("lab")]
@@ -10,67 +10,57 @@ public class SimulationController : ControllerBase
 {
     private readonly ServerStateService _serverState;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<SimulationController> _logger;
 
-    public SimulationController(ServerStateService serverState, IConfiguration configuration, ILogger<SimulationController> logger)
+    public SimulationController(ServerStateService serverState, IConfiguration configuration)
     {
         _serverState = serverState;
         _configuration = configuration;
-        _logger = logger;
     }
 
     [HttpPost("unhealthy")]
     public ActionResult<SimulationStatusResponse> SetUnhealthy()
     {
         _serverState.SetHealth(false);
-        _logger.LogWarning("{ServerName} readiness changed to unhealthy", GetServerName());
-        return Ok(CreateStatus());
+        return Ok(CreateStatusResponse());
     }
 
     [HttpPost("healthy")]
     public ActionResult<SimulationStatusResponse> SetHealthy()
     {
         _serverState.SetHealth(true);
-        _logger.LogInformation("{ServerName} readiness restored", GetServerName());
-        return Ok(CreateStatus());
+        return Ok(CreateStatusResponse());
     }
 
     [HttpPost("slow")]
     public ActionResult<SimulationStatusResponse> SetSlow([FromBody] SlowSimulationRequest request)
     {
         _serverState.SetDelay(request.DelayMs);
-        _logger.LogWarning("{ServerName} simulated delay set to {DelayMs} ms", GetServerName(), request.DelayMs);
-        return Ok(CreateStatus());
+        return Ok(CreateStatusResponse());
     }
 
     [HttpPost("normal")]
     public ActionResult<SimulationStatusResponse> SetNormal()
     {
         _serverState.SetDelay(0);
-        _logger.LogInformation("{ServerName} processing restored to normal", GetServerName());
-        return Ok(CreateStatus());
+        return Ok(CreateStatusResponse());
     }
 
     [HttpGet("status")]
     public ActionResult<SimulationStatusResponse> Status()
     {
-        return Ok(CreateStatus());
+        return Ok(CreateStatusResponse());
     }
 
-    private SimulationStatusResponse CreateStatus()
+    private SimulationStatusResponse CreateStatusResponse()
     {
-        (bool isHealthy, int delayMs) = _serverState.GetSnapshot();
+        (bool isHealthy, int delayMs) = _serverState.GetCurrentState();
+
         return new SimulationStatusResponse
         {
-            ServerName = GetServerName(),
+            ServerName = _configuration["ServerName"] ?? "WebAPI-Unknown",
             IsHealthy = isHealthy,
             IsSlow = delayMs > 0,
             DelayMs = delayMs
         };
-    }
-
-    private string GetServerName()
-    {
-        return _configuration["ServerName"] ?? "Server-Unknown";
     }
 }

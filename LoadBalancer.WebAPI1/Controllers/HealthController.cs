@@ -1,8 +1,8 @@
-using LoadBalancer.WebAPI.Models;
-using LoadBalancer.WebAPI.Services;
+using LoadBalancer.WebAPI1.Models;
+using LoadBalancer.WebAPI1.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace LoadBalancer.WebAPI.Controllers;
+namespace LoadBalancer.WebAPI1.Controllers;
 
 [ApiController]
 [Route("health")]
@@ -20,7 +20,13 @@ public class HealthController : ControllerBase
     [HttpGet]
     public ActionResult<HealthResponse> Health()
     {
-        return ReadinessResult();
+        return CreateReadinessResult();
+    }
+
+    [HttpGet("ready")]
+    public ActionResult<HealthResponse> Ready()
+    {
+        return CreateReadinessResult();
     }
 
     [HttpGet("live")]
@@ -29,28 +35,23 @@ public class HealthController : ControllerBase
         return Ok(CreateResponse("Alive"));
     }
 
-    [HttpGet("ready")]
-    public ActionResult<HealthResponse> Ready()
+    private ActionResult<HealthResponse> CreateReadinessResult()
     {
-        return ReadinessResult();
-    }
-
-    private ActionResult<HealthResponse> ReadinessResult()
-    {
-        HealthResponse response = CreateResponse(_serverState.IsHealthy ? "Healthy" : "Unhealthy");
         if (_serverState.IsHealthy)
         {
-            return Ok(response);
+            return Ok(CreateResponse("Healthy"));
         }
 
-        return StatusCode(StatusCodes.Status503ServiceUnavailable, response);
+        return StatusCode(
+            StatusCodes.Status503ServiceUnavailable,
+            CreateResponse("Unhealthy"));
     }
 
     private HealthResponse CreateResponse(string status)
     {
         return new HealthResponse
         {
-            ServerName = _configuration["ServerName"] ?? "Server-Unknown",
+            ServerName = _configuration["ServerName"] ?? "WebAPI-Unknown",
             Status = status
         };
     }

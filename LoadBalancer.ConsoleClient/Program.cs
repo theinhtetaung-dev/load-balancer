@@ -2,12 +2,58 @@ using System.Diagnostics;
 using LoadBalancer.ConsoleClient.Models;
 using LoadBalancer.ConsoleClient.Services;
 
-using HttpClient httpClient = new HttpClient();
-httpClient.BaseAddress = new Uri("http://localhost:5000");
+using HttpClient httpClient = new HttpClient
+{
+    BaseAddress = new Uri("http://localhost:5000")
+};
 
 LoadTestService loadTestService = new LoadTestService(httpClient);
 
 while (true)
+{
+    PrintMenu();
+    string? choice = Console.ReadLine();
+
+    if (choice == "1")
+    {
+        await RunTest(loadTestService, 1, 1, "/api/whoami");
+    }
+    else if (choice == "2")
+    {
+        int requestCount = ReadNumber("Number of requests [10]: ", 10, 1, 100000);
+        await RunTest(loadTestService, requestCount, 1, "/api/whoami");
+    }
+    else if (choice == "3")
+    {
+        await RunContinuousTest(loadTestService);
+    }
+    else if (choice == "4")
+    {
+        int requestCount = ReadNumber("Total requests [100]: ", 100, 1, 100000);
+        int maximumConcurrency = ReadNumber("Maximum concurrency [20]: ", 20, 1, 1000);
+        await RunTest(loadTestService, requestCount, maximumConcurrency, "/api/whoami");
+    }
+    else if (choice == "5")
+    {
+        int delayMilliseconds = ReadNumber("Backend delay in milliseconds [5000]: ", 5000, 0, 30000);
+        await RunTest(loadTestService, 1, 1, $"/api/slow?delayMs={delayMilliseconds}");
+    }
+    else if (choice == "6")
+    {
+        await RunTest(loadTestService, 5, 1, "/api/error");
+    }
+    else if (choice == "7")
+    {
+        Console.WriteLine("Goodbye!");
+        break;
+    }
+    else
+    {
+        Console.WriteLine("Invalid option.");
+    }
+}
+
+static void PrintMenu()
 {
     Console.WriteLine("\n================================");
     Console.WriteLine("      LOAD BALANCER TESTER");
@@ -20,92 +66,31 @@ while (true)
     Console.WriteLine("6. Test application errors");
     Console.WriteLine("7. Exit");
     Console.Write("\nSelect an option: ");
+}
 
-    string? choice = Console.ReadLine();
+static int ReadNumber(string prompt, int defaultValue, int minimumValue, int maximumValue)
+{
+    Console.Write(prompt);
+    string? input = Console.ReadLine();
 
-    if (choice == "7")
+    bool isNumber = int.TryParse(input, out int value);
+    bool isInRange = value >= minimumValue && value <= maximumValue;
+
+    if (isNumber && isInRange)
     {
-        Console.WriteLine("Goodbye!");
-        break;
+        return value;
     }
 
-    int requestCount = 1;
-    int maximumConcurrency = 1;
-    string requestPath = "/api/whoami";
+    Console.WriteLine($"Invalid value. Using {defaultValue}.");
+    return defaultValue;
+}
 
-    if (choice == "2")
-    {
-        Console.Write("Number of requests [10]: ");
-        string? input = Console.ReadLine();
-        if (!int.TryParse(input, out requestCount) || requestCount < 1 || requestCount > 100000)
-        {
-            requestCount = 10;
-            Console.WriteLine("Invalid value. Using 10.");
-        }
-    }
-    else if (choice == "3")
-    {
-        Console.WriteLine("Press Enter to stop continuous testing.");
-        Task stopTask = Task.Run(Console.ReadLine);
-        List<RequestResult> continuousResults = new List<RequestResult>();
-        Stopwatch continuousStopwatch = Stopwatch.StartNew();
-        int requestId = 1;
-
-        while (!stopTask.IsCompleted)
-        {
-            RequestResult result = await loadTestService.SendAsync(requestId, "/api/whoami", CancellationToken.None);
-            continuousResults.Add(result);
-            requestId++;
-            await Task.WhenAny(stopTask, Task.Delay(500));
-        }
-
-        continuousStopwatch.Stop();
-        LoadTestService.PrintSummary(continuousResults, continuousStopwatch.Elapsed);
-        continue;
-    }
-    else if (choice == "4")
-    {
-        Console.Write("Total requests [100]: ");
-        string? countInput = Console.ReadLine();
-        if (!int.TryParse(countInput, out requestCount) || requestCount < 1 || requestCount > 100000)
-        {
-            requestCount = 100;
-            Console.WriteLine("Invalid value. Using 100.");
-        }
-
-        Console.Write("Maximum concurrency [20]: ");
-        string? concurrencyInput = Console.ReadLine();
-        if (!int.TryParse(concurrencyInput, out maximumConcurrency) || maximumConcurrency < 1 || maximumConcurrency > 1000)
-        {
-            maximumConcurrency = 20;
-            Console.WriteLine("Invalid value. Using 20.");
-        }
-    }
-    else if (choice == "5")
-    {
-        Console.Write("Backend delay in milliseconds [5000]: ");
-        string? delayInput = Console.ReadLine();
-        int delayMilliseconds;
-
-        if (!int.TryParse(delayInput, out delayMilliseconds) || delayMilliseconds < 0 || delayMilliseconds > 30000)
-        {
-            delayMilliseconds = 5000;
-            Console.WriteLine("Invalid value. Using 5000.");
-        }
-
-        requestPath = $"/api/slow?delayMs={delayMilliseconds}";
-    }
-    else if (choice == "6")
-    {
-        requestCount = 5;
-        requestPath = "/api/error";
-    }
-    else if (choice != "1")
-    {
-        Console.WriteLine("Invalid option.");
-        continue;
-    }
-
+static async Task RunTest(
+    LoadTestService loadTestService,
+    int requestCount,
+    int maximumConcurrency,
+    string requestPath)
+{
     try
     {
         using CancellationTokenSource timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
@@ -118,7 +103,11 @@ while (true)
         }
         else
         {
-            results = await loadTestService.RunConcurrentAsync(requestCount, maximumConcurrency, requestPath, timeout.Token);
+            results = await loadTestService.RunConcurrentAsync(
+                requestCount,
+                maximumConcurrency,
+                requestPath,
+                timeout.Token);
         }
 
         stopwatch.Stop();
@@ -128,4 +117,37 @@ while (true)
     {
         Console.WriteLine("Test cancelled because it took too long.");
     }
+}
+
+static async Task RunContinuousTest(LoadTestService loadTestService)
+{
+    Console.WriteLine("Requests will continue until you press Enter.");
+
+    List<RequestResult> results = new List<RequestResult>();
+    Stopwatch stopwatch = Stopwatch.StartNew();
+    int requestId = 1;
+
+    while (true)
+    {
+        if (Console.KeyAvailable)
+        {
+            ConsoleKeyInfo pressedKey = Console.ReadKey(intercept: true);
+            if (pressedKey.Key == ConsoleKey.Enter)
+            {
+                break;
+            }
+        }
+
+        RequestResult result = await loadTestService.SendAsync(
+            requestId,
+            "/api/whoami",
+            CancellationToken.None);
+
+        results.Add(result);
+        requestId++;
+        await Task.Delay(500);
+    }
+
+    stopwatch.Stop();
+    LoadTestService.PrintSummary(results, stopwatch.Elapsed);
 }

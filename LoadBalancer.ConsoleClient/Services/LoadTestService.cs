@@ -35,7 +35,7 @@ public class LoadTestService
             PrintResult(result);
             return result;
         }
-        catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException)
+        catch (HttpRequestException exception)
         {
             stopwatch.Stop();
             RequestResult result = new RequestResult

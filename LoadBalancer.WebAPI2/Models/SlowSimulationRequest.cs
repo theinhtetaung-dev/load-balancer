@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace LoadBalancer.WebAPI.Models;
+namespace LoadBalancer.WebAPI2.Models;
 
 public class SlowSimulationRequest
 {

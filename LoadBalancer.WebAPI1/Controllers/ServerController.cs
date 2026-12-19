@@ -1,8 +1,8 @@
-using LoadBalancer.WebAPI.Models;
-using LoadBalancer.WebAPI.Services;
+using LoadBalancer.WebAPI1.Models;
+using LoadBalancer.WebAPI1.Services;
 using Microsoft.AspNetCore.Mvc;
 
-namespace LoadBalancer.WebAPI.Controllers;
+namespace LoadBalancer.WebAPI1.Controllers;
 
 [ApiController]
 [Route("api")]
@@ -11,13 +11,11 @@ public class ServerController : ControllerBase
     private const int MaximumDelayMs = 30000;
     private readonly ServerStateService _serverState;
     private readonly IConfiguration _configuration;
-    private readonly ILogger<ServerController> _logger;
 
-    public ServerController(ServerStateService serverState, IConfiguration configuration, ILogger<ServerController> logger)
+    public ServerController(ServerStateService serverState, IConfiguration configuration)
     {
         _serverState = serverState;
         _configuration = configuration;
-        _logger = logger;
     }
 
     [HttpGet("whoami")]
@@ -33,17 +31,24 @@ public class ServerController : ControllerBase
     }
 
     [HttpGet("slow")]
-    public async Task<ActionResult<ServerResponse>> Slow([FromQuery] int delayMs = 5000, CancellationToken cancellationToken = default)
+    public async Task<ActionResult<ServerResponse>> Slow(
+        [FromQuery] int delayMs = 5000,
+        CancellationToken cancellationToken = default)
     {
         if (delayMs < 0 || delayMs > MaximumDelayMs)
         {
-            ModelState.AddModelError(nameof(delayMs), $"Delay must be between 0 and {MaximumDelayMs} milliseconds.");
+            ModelState.AddModelError(
+                nameof(delayMs),
+                $"Delay must be between 0 and {MaximumDelayMs} milliseconds.");
+
             return ValidationProblem(ModelState);
         }
 
         if (!_serverState.IsHealthy)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, CreateResponse("Server is not ready"));
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                CreateResponse("Server is not ready"));
         }
 
         await Task.Delay(delayMs, cancellationToken);
@@ -53,16 +58,22 @@ public class ServerController : ControllerBase
     [HttpGet("error")]
     public ActionResult<ServerResponse> Error()
     {
-        _logger.LogWarning("{ServerName} intentionally returned an application error", GetServerName());
-        return StatusCode(StatusCodes.Status500InternalServerError, CreateResponse("Intentional application-level error"));
+        return StatusCode(
+            StatusCodes.Status500InternalServerError,
+            CreateResponse("Intentional application-level error"));
     }
 
-    private async Task<ActionResult<ServerResponse>> ProcessRequest(string message, CancellationToken cancellationToken)
+    private async Task<ActionResult<ServerResponse>> ProcessRequest(
+        string message,
+        CancellationToken cancellationToken)
     {
-        (bool isHealthy, int delayMs) = _serverState.GetSnapshot();
+        (bool isHealthy, int delayMs) = _serverState.GetCurrentState();
+
         if (!isHealthy)
         {
-            return StatusCode(StatusCodes.Status503ServiceUnavailable, CreateResponse("Server is not ready"));
+            return StatusCode(
+                StatusCodes.Status503ServiceUnavailable,
+                CreateResponse("Server is not ready"));
         }
 
         if (delayMs > 0)
@@ -70,7 +81,6 @@ public class ServerController : ControllerBase
             await Task.Delay(delayMs, cancellationToken);
         }
 
-        _logger.LogInformation("{ServerName} processed {Path}", GetServerName(), Request.Path);
         return Ok(CreateResponse(message));
     }
 
@@ -87,6 +97,6 @@ public class ServerController : ControllerBase
 
     private string GetServerName()
     {
-        return _configuration["ServerName"] ?? "Server-Unknown";
+        return _configuration["ServerName"] ?? "WebAPI-Unknown";
     }
 }

@@ -1,5 +1,7 @@
 <Solution>
-  <Project Path="LoadBalancer.WebAPI/LoadBalancer.WebAPI.csproj" />
+  <Project Path="LoadBalancer.WebAPI1/LoadBalancer.WebAPI1.csproj" />
+  <Project Path="LoadBalancer.WebAPI2/LoadBalancer.WebAPI2.csproj" />
+  <Project Path="LoadBalancer.WebAPI3/LoadBalancer.WebAPI3.csproj" />
   <Project Path="LoadBalancer.ReverseProxy/LoadBalancer.ReverseProxy.csproj" />
   <Project Path="LoadBalancer.ConsoleClient/LoadBalancer.ConsoleClient.csproj" />
   <Project Path="LoadBalancer.Testing/LoadBalancer.Testing.csproj" />

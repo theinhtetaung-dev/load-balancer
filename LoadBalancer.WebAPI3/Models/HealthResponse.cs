@@ -1,4 +1,4 @@
-namespace LoadBalancer.WebAPI.Models;
+namespace LoadBalancer.WebAPI3.Models;
 
 public class HealthResponse
 {

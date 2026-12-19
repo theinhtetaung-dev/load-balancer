@@ -10,8 +10,8 @@ public class SummaryCalculatorTests
     {
         RequestResult[] results =
         {
-            new RequestResult { ServerName = "Server-1", StatusCode = 200, IsSuccess = true, LatencyMs = 10 },
-            new RequestResult { ServerName = "Server-2", StatusCode = 200, IsSuccess = true, LatencyMs = 20 },
+            new RequestResult { ServerName = "WebAPI-1", StatusCode = 200, IsSuccess = true, LatencyMs = 10 },
+            new RequestResult { ServerName = "WebAPI-2", StatusCode = 200, IsSuccess = true, LatencyMs = 20 },
             new RequestResult { StatusCode = 503, IsSuccess = false, LatencyMs = 30 },
             new RequestResult { IsSuccess = false, LatencyMs = 40 }
         };

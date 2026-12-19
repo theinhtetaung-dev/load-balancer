@@ -1,6 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
-using LoadBalancer.WebAPI.Models;
+using LoadBalancer.WebAPI1.Models;
 using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace LoadBalancer.Testing;

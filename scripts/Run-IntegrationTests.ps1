@@ -65,11 +65,13 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Build failed.' }
     }
 
-    $backendDll = Join-Path $root 'LoadBalancer.WebAPI\bin\Debug\net10.0\LoadBalancer.WebAPI.dll'
+    $webApi1Dll = Join-Path $root 'LoadBalancer.WebAPI1\bin\Debug\net10.0\LoadBalancer.WebAPI1.dll'
+    $webApi2Dll = Join-Path $root 'LoadBalancer.WebAPI2\bin\Debug\net10.0\LoadBalancer.WebAPI2.dll'
+    $webApi3Dll = Join-Path $root 'LoadBalancer.WebAPI3\bin\Debug\net10.0\LoadBalancer.WebAPI3.dll'
     $proxyDll = Join-Path $root 'LoadBalancer.ReverseProxy\bin\Debug\net10.0\LoadBalancer.ReverseProxy.dll'
-    Start-LabProcess $backendDll @('--urls', 'http://localhost:5001', '--ServerName', 'Server-1') 'server1'
-    Start-LabProcess $backendDll @('--urls', 'http://localhost:5002', '--ServerName', 'Server-2') 'server2'
-    Start-LabProcess $backendDll @('--urls', 'http://localhost:5003', '--ServerName', 'Server-3') 'server3'
+    Start-LabProcess $webApi1Dll @() 'web-api-1'
+    Start-LabProcess $webApi2Dll @() 'web-api-2'
+    Start-LabProcess $webApi3Dll @() 'web-api-3'
     Start-LabProcess $proxyDll @('--urls', 'http://localhost:5000') 'loadbalancer'
 
     Wait-ForHttp 'http://localhost:5001/health'
@@ -81,7 +83,7 @@ try {
         (Invoke-RestMethod 'http://localhost:5000/api/whoami').serverName
     }
     $counts = $servers | Group-Object -AsHashTable -AsString
-    Assert-True ($counts['Server-1'].Count -eq 2 -and $counts['Server-2'].Count -eq 2 -and $counts['Server-3'].Count -eq 2) `
+    Assert-True ($counts['WebAPI-1'].Count -eq 2 -and $counts['WebAPI-2'].Count -eq 2 -and $counts['WebAPI-3'].Count -eq 2) `
         'Round Robin distributes six requests evenly.'
 
     Invoke-RestMethod -Method Post 'http://localhost:5002/lab/unhealthy' | Out-Null
@@ -90,14 +92,14 @@ try {
     $afterExclusion = 1..6 | ForEach-Object {
         (Invoke-RestMethod 'http://localhost:5000/api/whoami').serverName
     }
-    Assert-True (-not ($afterExclusion -contains 'Server-2')) 'Active health checks exclude an unhealthy destination.'
+    Assert-True (-not ($afterExclusion -contains 'WebAPI-2')) 'Active health checks exclude an unhealthy destination.'
 
     Invoke-RestMethod -Method Post 'http://localhost:5002/lab/healthy' | Out-Null
     Start-Sleep -Seconds 7
     $afterRecovery = 1..9 | ForEach-Object {
         (Invoke-RestMethod 'http://localhost:5000/api/whoami').serverName
     }
-    Assert-True ($afterRecovery -contains 'Server-2') 'A recovered destination becomes eligible again.'
+    Assert-True ($afterRecovery -contains 'WebAPI-2') 'A recovered destination becomes eligible again.'
 
     1..3 | ForEach-Object { Invoke-RestMethod -Method Post "http://localhost:500$_/lab/unhealthy" | Out-Null }
     Start-Sleep -Seconds 12

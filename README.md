@@ -29,18 +29,18 @@ Reading about load balancing does not show the short failure window before detec
 | Component | Address |
 |---|---|
 | Load Balancer | `http://localhost:5000` |
-| Server-1 | `http://localhost:5001` |
-| Server-2 | `http://localhost:5002` |
-| Server-3 | `http://localhost:5003` |
+| WebAPI-1 | `http://localhost:5001` |
+| WebAPI-2 | `http://localhost:5002` |
+| WebAPI-3 | `http://localhost:5003` |
 
 ## 6. Architecture Diagram
 
 ```mermaid
 flowchart LR
     C[Client / ConsoleClient] --> LB[YARP Load Balancer :5000]
-    LB --> S1[Server-1 :5001]
-    LB --> S2[Server-2 :5002]
-    LB --> S3[Server-3 :5003]
+    LB --> S1[WebAPI-1 :5001]
+    LB --> S2[WebAPI-2 :5002]
+    LB --> S3[WebAPI-3 :5003]
 ```
 
 ## 7. Request Flow Diagram
@@ -95,8 +95,10 @@ stateDiagram-v2
 ## 11. Project Structure
 
 ```text
-LoadBalancer.WebAPI/         Controllers, models, and singleton runtime state
-LoadBalancer.ReverseProxy/   Controller-based YARP proxy and configuration variants
+LoadBalancer.WebAPI1/        Independent backend API running on port 5001
+LoadBalancer.WebAPI2/        Independent backend API running on port 5002
+LoadBalancer.WebAPI3/        Independent backend API running on port 5003
+LoadBalancer.ReverseProxy/   Configuration-based YARP proxy and health-check variants
 LoadBalancer.ConsoleClient/  Interactive traffic generator and statistics
 LoadBalancer.Testing/        In-memory backend and summary unit tests
 scripts/                     End-to-end integration script
@@ -132,7 +134,7 @@ Only `/api/...` is configured in the proxy, so health and management endpoints c
 - `PowerOfTwoChoices`: samples two destinations and favors the one with fewer assigned requests.
 - `FirstAlphabetical`: consistently chooses the eligible destination whose destination ID sorts first.
 
-Use concurrent traffic and make Server-2 slow to make `LeastRequests` and `PowerOfTwoChoices` behavior visible. A short sequential test is not representative because requests finish before the next selection.
+Use concurrent traffic and make WebAPI-2 slow to make `LeastRequests` and `PowerOfTwoChoices` behavior visible. A short sequential test is not representative because requests finish before the next selection.
 
 ### Active and passive modes
 
@@ -168,9 +170,9 @@ Connection refused and connection timeout are transport failures because no vali
 Open five terminals from the repository root.
 
 ```powershell
-dotnet run --project LoadBalancer.WebAPI --no-launch-profile -- --urls http://localhost:5001 --ServerName Server-1
-dotnet run --project LoadBalancer.WebAPI --no-launch-profile -- --urls http://localhost:5002 --ServerName Server-2
-dotnet run --project LoadBalancer.WebAPI --no-launch-profile -- --urls http://localhost:5003 --ServerName Server-3
+dotnet run --project LoadBalancer.WebAPI1
+dotnet run --project LoadBalancer.WebAPI2
+dotnet run --project LoadBalancer.WebAPI3
 dotnet run --project LoadBalancer.ReverseProxy --no-launch-profile -- --urls http://localhost:5000
 dotnet run --project LoadBalancer.ConsoleClient
 ```
@@ -182,7 +184,7 @@ Build and automated checks:
 ```powershell
 dotnet build LoadBalancer.slnx
 dotnet test LoadBalancer.Testing/LoadBalancer.Testing.csproj
-powershell -NoProfile -ExecutionPolicy Bypass -File ./scripts/Run-IntegrationTests.ps1
+pwsh -NoProfile -ExecutionPolicy Bypass -File ./scripts/Run-IntegrationTests.ps1
 ```
 
 ## 15. Step-by-Step Testing Guide
@@ -193,7 +195,7 @@ Each scenario starts with all four services running unless stated otherwise.
 
 - Purpose: observe the configured selection policy.
 - Steps: select sequential requests in ConsoleClient and send 12 calls.
-- Expected: Round Robin repeats Server-1, Server-2, Server-3.
+- Expected: Round Robin repeats WebAPI-1, WebAPI-2, WebAPI-3.
 - Observe: distribution and YARP forwarding logs.
 - Restore: none.
 - Concept: request distribution is performed at the proxy.
@@ -201,17 +203,17 @@ Each scenario starts with all four services running unless stated otherwise.
 ### 2. One backend down
 
 - Purpose: see the detection window and failover.
-- Steps: start continuous mode, stop Server-2 with Ctrl+C, and continue for at least 15 seconds.
+- Steps: start continuous mode, stop WebAPI-2 with Ctrl+C, and continue for at least 15 seconds.
 - Expected: some early requests can fail; later requests use Servers 1 and 3.
 - Observe: two failed active probes and the destination health-change log.
-- Restore: restart Server-2 with its original command.
+- Restore: restart WebAPI-2 with its original command.
 - Concept: failover affects subsequent requests and cannot protect every in-flight request.
 
 ### 3. Two backends down
 
 - Purpose: verify service continuation with one destination.
 - Steps: stop Servers 2 and 3 and wait for detection.
-- Expected: Server-1 handles subsequent traffic.
+- Expected: WebAPI-1 handles subsequent traffic.
 - Restore: restart both processes.
 - Concept: fault tolerance exists while at least one destination is eligible.
 
@@ -240,7 +242,7 @@ curl.exe http://localhost:5002/health/ready
 curl.exe -X POST http://localhost:5002/lab/healthy
 ```
 
-- Expected: liveness stays 200, readiness becomes 503, and YARP eventually excludes Server-2.
+- Expected: liveness stays 200, readiness becomes 503, and YARP eventually excludes WebAPI-2.
 - Observe: the process remains alive and lab endpoints remain responsive.
 - Restore: call `/lab/healthy`.
 - Concept: readiness and liveness answer different questions.
@@ -265,10 +267,10 @@ On Bash, use `-d '{"delayMs":2000}'`. Run 100 requests with concurrency 20; comp
 ### 9. Passive failure detection
 
 - Preconditions: start YARP with `DOTNET_ENVIRONMENT=PassiveOnly`.
-- Steps: stop Server-2 and send enough requests to give that destination at least five observations inside 60 seconds.
+- Steps: stop WebAPI-2 and send enough requests to give that destination at least five observations inside 60 seconds.
 - Expected: connection failures are initially visible, then the 30% policy excludes it; YARP reactivates it after 15 seconds for another trial.
 - Observe: actual proxied traffic drives the policy; HTTP 500 alone does not.
-- Restore: restart Server-2 and return the environment to `ActiveOnly`.
+- Restore: restart WebAPI-2 and return the environment to `ActiveOnly`.
 - Concept: passive checks learn from traffic and may expose failures while gathering evidence.
 
 ### 10. Load balancer failure
