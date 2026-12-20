@@ -2,11 +2,11 @@
   "profiles": {
     "LoadBalancer": {
       "commandName": "Project",
-      "launchBrowser": true,
+      "launchBrowser": false,
       "environmentVariables": {
         "ASPNETCORE_ENVIRONMENT": "Development"
       },
-      "applicationUrl": "https://localhost:50655;http://localhost:50656"
+      "applicationUrl": "http://localhost:5000"
     }
   }
 }

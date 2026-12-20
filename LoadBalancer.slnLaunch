@@ -1,6 +1,32 @@
 [
   {
-    "Name": "YARP + API + UI ",
-    "Projects": []
+    "Name": "YARP + APIs + UI",
+    "Projects": [
+      {
+        "Path": "LoadBalancer.WebAPI1\\LoadBalancer.WebAPI1.csproj",
+        "Action": "Start",
+        "DebugTarget": "LoadBalancer.WebAPI1"
+      },
+      {
+        "Path": "LoadBalancer.WebAPI2\\LoadBalancer.WebAPI2.csproj",
+        "Action": "Start",
+        "DebugTarget": "LoadBalancer.WebAPI2"
+      },
+      {
+        "Path": "LoadBalancer.WebAPI3\\LoadBalancer.WebAPI3.csproj",
+        "Action": "Start",
+        "DebugTarget": "LoadBalancer.WebAPI3"
+      },
+      {
+        "Path": "LoadBalancer.ReverseProxy\\LoadBalancer.ReverseProxy.csproj",
+        "Action": "Start",
+        "DebugTarget": "LoadBalancer"
+      },
+      {
+        "Path": "LoadBlancer.UI\\LoadBlancer.UI.csproj",
+        "Action": "Start",
+        "DebugTarget": "http"
+      }
+    ]
   }
 ]
