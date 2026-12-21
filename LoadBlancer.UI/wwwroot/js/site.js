@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", initializeDashboard);
 
 function initializeDashboard() {
     registerEvents();
+    updateDelayVisibility();
     addLog("HEALTH", "Dashboard ready. Checking the proxy and three backend servers.");
     refreshStatus();
     window.setInterval(refreshStatus, 4000);
@@ -47,7 +48,9 @@ function registerEvents() {
         button.addEventListener("click", () => {
             dashboard.activeFilter = button.dataset.filter;
             document.querySelectorAll(".filter-button").forEach(item => item.classList.remove("active"));
+            document.querySelectorAll(".filter-button").forEach(item => item.setAttribute("aria-pressed", "false"));
             button.classList.add("active");
+            button.setAttribute("aria-pressed", "true");
             renderLogs();
         });
     });
@@ -77,7 +80,7 @@ async function refreshStatus() {
 
 function renderProxyStatus(isOnline) {
     elements.proxyBadge.textContent = isOnline ? "PROXY: ONLINE" : "PROXY: OFFLINE";
-    elements.proxyBadge.className = isOnline ? "badge" : "badge badge-danger";
+    elements.proxyBadge.className = isOnline ? "badge badge-good" : "badge badge-bad";
 }
 
 function renderServers(servers) {
@@ -161,6 +164,9 @@ function updateDelayVisibility() {
 }
 
 function sendSelectedTraffic() {
+    if (!elements.requestCount.reportValidity()) return;
+    if (!elements.delayField.classList.contains("is-hidden") && !elements.requestDelay.reportValidity()) return;
+
     sendTraffic(
         elements.endpoint.value,
         Number(elements.requestCount.value),
@@ -245,7 +251,7 @@ function animateRequest(serverName, isSuccess) {
     const packet = document.querySelector("#request-packet");
     const route = document.querySelector(`#route-${serverId}`);
     route.classList.add("route-active");
-    packet.style.fill = isSuccess ? "#00e676" : "#ff5c72";
+    packet.style.fill = isSuccess ? "#7f3aed" : "#ff5577";
     packet.animate([
         { transform: "translate(0, 0)", opacity: 0 },
         { transform: "translate(230px, 0)", opacity: 1, offset: 0.48 },
@@ -299,6 +305,7 @@ function setRequestButtonsDisabled(isDisabled) {
     elements.sendButton.disabled = isDisabled;
     elements.burstButton.disabled = isDisabled;
     elements.sendButton.textContent = isDisabled ? "SENDING..." : "SEND REQUEST";
+    elements.sendButton.setAttribute("aria-busy", String(isDisabled));
 }
 
 function trimDetails(value) {

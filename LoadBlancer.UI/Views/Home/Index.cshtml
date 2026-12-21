@@ -19,15 +19,15 @@
             <span>TOTAL: <strong id="stat-total">0</strong></span>
             <span>SUCCESS: <strong id="stat-success">0</strong></span>
             <span>HEALTHY: <strong id="stat-healthy">0/3</strong></span>
-            <span id="proxy-badge" class="badge badge-muted">PROXY: CHECKING</span>
+            <span id="proxy-badge" class="badge badge-muted" role="status" aria-live="polite">PROXY: CHECKING</span>
         </div>
     </header>
 
     <main class="workspace">
         <section class="left-pane">
-            <section class="panel topology-panel">
+            <section class="panel topology-panel" aria-labelledby="flow-heading">
                 <div class="panel-heading">
-                    <span><span class="accent">⌁</span> LIVE REQUEST FLOW</span>
+                    <span id="flow-heading"><span class="accent" aria-hidden="true">⌁</span> LIVE REQUEST FLOW</span>
                     <span class="legend">
                         <i class="legend-dot"></i> ACTIVE
                         <i class="legend-dot down"></i> DOWN
@@ -85,21 +85,22 @@
 
             <section id="server-grid" class="server-grid" aria-label="Backend server controls"></section>
 
-            <section class="panel request-panel">
+            <section class="panel request-panel" aria-labelledby="request-heading">
                 <div class="panel-heading">
-                    <span><span class="accent">ϟ</span> CLIENT REQUEST CENTER</span>
-                    <button id="burst-button" class="button compact" type="button">ROUND ROBIN ×6</button>
+                    <span id="request-heading"><span class="accent" aria-hidden="true">ϟ</span> CLIENT REQUEST CENTER</span>
+                    <button id="burst-button" class="button compact" type="button" aria-label="Send six round robin requests">ROUND ROBIN ×6</button>
                 </div>
 
                 <div class="request-toolbar">
                     <label>
                         <span>ENDPOINT</span>
-                        <select id="endpoint-select">
+                        <select id="endpoint-select" aria-describedby="endpoint-help">
                             <option value="/api/whoami">GET /api/whoami</option>
                             <option value="/api/process">GET /api/process</option>
                             <option value="/api/slow">GET /api/slow</option>
                             <option value="/api/error">GET /api/error</option>
                         </select>
+                        <span id="endpoint-help" class="visually-hidden">Choose the API endpoint to request through the load balancer.</span>
                     </label>
                     <label>
                         <span>COUNT</span>
@@ -125,14 +126,14 @@
             <section class="panel log-panel">
                 <div class="panel-heading log-heading">
                     <div class="log-filters">
-                        <button class="filter-button active" data-filter="ALL" type="button">ALL</button>
-                        <button class="filter-button" data-filter="TRAFFIC" type="button">TRAFFIC</button>
-                        <button class="filter-button" data-filter="HEALTH" type="button">HEALTH</button>
-                        <button class="filter-button" data-filter="ERROR" type="button">ERRORS</button>
+                        <button class="filter-button active" data-filter="ALL" type="button" aria-pressed="true">ALL</button>
+                        <button class="filter-button" data-filter="TRAFFIC" type="button" aria-pressed="false">TRAFFIC</button>
+                        <button class="filter-button" data-filter="HEALTH" type="button" aria-pressed="false">HEALTH</button>
+                        <button class="filter-button" data-filter="ERROR" type="button" aria-pressed="false">ERRORS</button>
                     </div>
                     <button id="clear-log-button" class="button compact" type="button">CLEAR</button>
                 </div>
-                <div id="event-log" class="event-log" aria-live="polite"></div>
+                <div id="event-log" class="event-log" role="log" aria-live="polite" aria-relevant="additions text" aria-label="Load balancer event log"></div>
             </section>
 
             <section class="panel guide-panel">
